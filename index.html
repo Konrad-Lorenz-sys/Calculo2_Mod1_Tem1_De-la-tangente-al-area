@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Konrad Lorenz · De la tangente al área</title>
+  <style>
+    :root{
+      --bg:#06111d;
+      --panel:#0c1828;
+      --panel-2:#102033;
+      --panel-3:#152942;
+      --accent:#22c55e;
+      --accent-soft:#86efac;
+      --accent-2:#38bdf8;
+      --accent-3:#f59e0b;
+      --danger:#f87171;
+      --text:#e5eef8;
+      --muted:#9fb0c7;
+      --line:rgba(148,163,184,.22);
+      --white:#ffffff;
+      --shadow:0 20px 48px rgba(2,6,23,.42);
+      --radius:18px;
+      --radius-sm:12px;
+      --mono:"JetBrains Mono","Fira Code",Consolas,monospace;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(56,189,248,.12), transparent 28%),
+        radial-gradient(circle at 85% 18%, rgba(34,197,94,.12), transparent 26%),
+        radial-gradient(circle at 60% 100%, rgba(245,158,11,.08), transparent 32%),
+        linear-gradient(180deg, #0a1525 0%, #06111d 100%);
+      min-height:100vh;
+    }
+    .rail{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      background:
+        linear-gradient(120deg, rgba(34,197,94,.06), transparent 45%),
+        linear-gradient(300deg, rgba(56,189,248,.05), transparent 42%);
+      z-index:-1;
+    }
+    .wrap{
+      max-width:1360px;
+      margin:0 auto;
+      padding:20px 18px 42px;
+    }
+    .hero{
+      display:flex;
+      gap:18px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      margin-bottom:18px;
+      padding:18px;
+      border-radius:24px;
+      background:linear-gradient(135deg, rgba(12,24,40,.92), rgba(21,41,66,.88));
+      border:1px solid var(--line);
+      box-shadow:var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    .brand{
+      display:flex;
+      gap:14px;
+      align-items:center;
+      flex:1 1 560px;
+      min-width:300px;
+    }
+    .brand img{
+      width:74px;
+      height:74px;
+      object-fit:contain;
+      background:#fff;
+      border-radius:16px;
+      padding:8px;
+      box-shadow:0 10px 24px rgba(15,23,42,.22);
+    }
+    .eyebrow{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-bottom:6px;
+    }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:.76rem;
+      font-weight:700;
+      letter-spacing:.01em;
+      border:1px solid rgba(134,239,172,.18);
+      background:rgba(34,197,94,.1);
+      color:var(--accent-soft);
+    }
+    .hero h1{
+      margin:0 0 6px;
+      font-size:clamp(1.35rem, 2vw, 2rem);
+      line-height:1.12;
+    }
+    .hero p{
+      margin:0;
+      color:var(--muted);
+      font-size:.96rem;
+      max-width:760px;
+      line-height:1.5;
+    }
+    .hero-side{
+      flex:0 1 330px;
+      min-width:280px;
+      display:grid;
+      gap:10px;
+    }
+    .mini-kpi{
+      padding:14px 15px;
+      background:rgba(6,17,29,.72);
+      border:1px solid var(--line);
+      border-radius:16px;
+    }
+    .mini-kpi small{
+      display:block;
+      color:var(--muted);
+      margin-bottom:4px;
+      font-size:.74rem;
+      text-transform:uppercase;
+      letter-spacing:.05em;
+    }
+    .mini-kpi strong{
+      font-size:1rem;
+      line-height:1.25;
+      display:block;
+    }
+    .layout{
+      display:grid;
+      grid-template-columns:360px minmax(0,1fr);
+      gap:18px;
+      align-items:start;
+    }
+    @media (max-width:1180px){
+      .layout{grid-template-columns:1fr}
+    }
+    .panel{
+      background:linear-gradient(180deg, rgba(12,24,40,.95), rgba(12,24,40,.88));
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .panel-head{
+      padding:16px 18px 10px;
+      border-bottom:1px solid rgba(148,163,184,.12);
+    }
+    .panel-head h2,
+    .panel-head h3{
+      margin:0 0 6px;
+      font-size:1rem;
+    }
+    .panel-head p{
+      margin:0;
+      color:var(--muted);
+      font-size:.88rem;
+      line-height:1.45;
+    }
+    .panel-body{padding:16px 18px 18px}
+    .field{margin-bottom:14px}
+    .field label{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:8px;
+      margin-bottom:6px;
+      font-size:.82rem;
+      color:var(--muted);
+    }
+    .value-pill{
+      font-size:.76rem;
+      padding:2px 8px;
+      border-radius:999px;
+      background:rgba(56,189,248,.1);
+      color:#bfeaff;
+      border:1px solid rgba(56,189,248,.16);
+      font-family:var(--mono);
+    }
+    select, input[type="range"], button{
+      width:100%;
+    }
+    select{
+      appearance:none;
+      border:none;
+      padding:12px 12px;
+      border-radius:12px;
+      color:var(--text);
+      background:var(--panel-2);
+      border:1px solid rgba(148,163,184,.2);
+      font-size:.92rem;
+    }
+    input[type="range"]{
+      appearance:none;
+      height:8px;
+      border-radius:999px;
+      background:linear-gradient(90deg, rgba(56,189,248,.35), rgba(34,197,94,.35));
+      outline:none;
+    }
+    input[type="range"]::-webkit-slider-thumb{
+      appearance:none;
+      width:20px;
+      height:20px;
+      border-radius:50%;
+      background:linear-gradient(135deg, var(--accent-soft), var(--accent));
+      border:2px solid #052018;
+      box-shadow:0 0 0 4px rgba(34,197,94,.15);
+      cursor:pointer;
+    }
+    .grid-2{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+    }
+    .toggles{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:8px;
+      margin-top:2px;
+    }
+    .check{
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      padding:10px 12px;
+      border-radius:12px;
+      background:var(--panel-2);
+      border:1px solid rgba(148,163,184,.12);
+      font-size:.84rem;
+      color:var(--muted);
+      min-height:58px;
+    }
+    .check input{
+      margin-top:2px;
+      accent-color:var(--accent);
+    }
+    .btn-row{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+      margin-top:14px;
+    }
+    button{
+      border:none;
+      border-radius:999px;
+      padding:11px 14px;
+      cursor:pointer;
+      font-weight:700;
+      font-size:.9rem;
+      transition:transform .15s ease, opacity .15s ease;
+    }
+    button:hover{transform:translateY(-1px)}
+    .primary{
+      background:linear-gradient(135deg, var(--accent), var(--accent-soft));
+      color:#022c22;
+    }
+    .secondary{
+      background:rgba(56,189,248,.14);
+      color:#d5f3ff;
+      border:1px solid rgba(56,189,248,.2);
+    }
+    .callout{
+      margin-top:14px;
+      padding:14px;
+      border-radius:16px;
+      background:linear-gradient(135deg, rgba(34,197,94,.08), rgba(56,189,248,.08));
+      border:1px solid rgba(134,239,172,.14);
+    }
+    .callout strong{display:block;margin-bottom:6px}
+    .callout p{margin:0;color:var(--muted);font-size:.86rem;line-height:1.48}
+    .viz-wrap{padding:16px 18px 18px}
+    .viz-grid{
+      display:grid;
+      grid-template-columns:minmax(0,1.45fr) minmax(320px, .8fr);
+      gap:16px;
+      align-items:start;
+    }
+    @media (max-width:1180px){
+      .viz-grid{grid-template-columns:1fr}
+    }
+    .canvas-card,
+    .info-card,
+    .reto-card,
+    .question-card{
+      background:rgba(16,32,51,.72);
+      border:1px solid rgba(148,163,184,.14);
+      border-radius:18px;
+      overflow:hidden;
+    }
+    .canvas-card h3,
+    .info-card h3,
+    .reto-card h3,
+    .question-card h3{margin:0;font-size:.97rem}
+    .canvas-head,
+    .card-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:14px 16px 10px;
+      border-bottom:1px solid rgba(148,163,184,.12);
+    }
+    .canvas-sub,
+    .card-sub{
+      margin:4px 0 0;
+      color:var(--muted);
+      font-size:.83rem;
+      line-height:1.45;
+    }
+    .canvas-body{padding:12px 14px 14px}
+    canvas{
+      width:100%;
+      display:block;
+      border-radius:14px;
+      border:1px solid rgba(56,189,248,.08);
+      background:#071422;
+    }
+    #mainCanvas{height:450px}
+    #accCanvas{height:215px}
+    .legend{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      padding:0 14px 14px;
+    }
+    .legend span{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      font-size:.79rem;
+      color:var(--muted);
+      padding:6px 10px;
+      border-radius:999px;
+      background:rgba(6,17,29,.58);
+      border:1px solid rgba(148,163,184,.12);
+    }
+    .dot{
+      width:10px;
+      height:10px;
+      border-radius:50%;
+      display:inline-block;
+    }
+    .kpis{
+      display:grid;
+      grid-template-columns:repeat(2, minmax(0,1fr));
+      gap:12px;
+    }
+    @media (max-width:780px){
+      .kpis{grid-template-columns:1fr}
+      .grid-2,.toggles,.btn-row{grid-template-columns:1fr}
+    }
+    .info-card .body,
+    .reto-card .body,
+    .question-card .body{padding:14px 16px 16px}
+    .kpi{
+      padding:13px 14px;
+      border-radius:14px;
+      background:linear-gradient(180deg, rgba(6,17,29,.72), rgba(11,24,40,.72));
+      border:1px solid rgba(148,163,184,.12);
+    }
+    .kpi small{
+      display:block;
+      color:var(--muted);
+      font-size:.73rem;
+      margin-bottom:5px;
+      text-transform:uppercase;
+      letter-spacing:.05em;
+    }
+    .kpi strong{
+      display:block;
+      font-size:1.05rem;
+      line-height:1.28;
+      color:var(--text);
+      font-family:var(--mono);
+    }
+    .kpi .hint{
+      display:block;
+      margin-top:6px;
+      font-size:.8rem;
+      color:var(--muted);
+      line-height:1.4;
+      font-family:inherit;
+    }
+    .concept{
+      margin-top:14px;
+      padding:14px 15px;
+      border-radius:16px;
+      background:linear-gradient(135deg, rgba(56,189,248,.08), rgba(34,197,94,.08));
+      border:1px solid rgba(56,189,248,.16);
+    }
+    .concept h4{margin:0 0 8px;font-size:.92rem}
+    .concept p{margin:0;color:var(--muted);font-size:.88rem;line-height:1.55}
+    .formula{
+      margin-top:8px;
+      padding:10px 12px;
+      background:rgba(6,17,29,.58);
+      border:1px solid rgba(148,163,184,.14);
+      border-radius:12px;
+      color:#dbeafe;
+      font-family:var(--mono);
+      font-size:.87rem;
+      overflow:auto;
+    }
+    .stack{display:grid; gap:14px}
+    .reto-select{
+      margin-bottom:12px;
+    }
+    .status{
+      min-height:48px;
+      padding:12px 14px;
+      border-radius:14px;
+      border:1px solid rgba(148,163,184,.14);
+      background:rgba(6,17,29,.56);
+      color:var(--muted);
+      line-height:1.5;
+      font-size:.88rem;
+    }
+    .status.ok{
+      border-color:rgba(34,197,94,.22);
+      background:rgba(34,197,94,.09);
+      color:#d9ffe7;
+    }
+    .status.warn{
+      border-color:rgba(245,158,11,.24);
+      background:rgba(245,158,11,.08);
+      color:#ffefc4;
+    }
+    .status.err{
+      border-color:rgba(248,113,113,.24);
+      background:rgba(248,113,113,.08);
+      color:#ffd5d5;
+    }
+    .question-card ul,
+    .reto-card ul{
+      margin:0;
+      padding-left:18px;
+      color:var(--muted);
+      line-height:1.6;
+      font-size:.88rem;
+    }
+    .question-card li + li,
+    .reto-card li + li{margin-top:8px}
+    .foot{
+      margin-top:18px;
+      padding:16px 18px;
+      border-radius:18px;
+      background:rgba(12,24,40,.72);
+      border:1px solid rgba(148,163,184,.12);
+      color:var(--muted);
+      font-size:.84rem;
+      line-height:1.55;
+    }
+    .foot strong{color:var(--text)}
+    .mono{font-family:var(--mono)}
+  </style>
+</head>
+<body>
+  <div class="rail" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <header class="hero">
+      <div class="brand">
+        <img src="https://www.konradlorenz.edu.co/wp-content/themes/andreco/images/logo-konrad.png" alt="Logo Konrad Lorenz" />
+        <div>
+          <div class="eyebrow">
+            <span class="badge">Fundación Universitaria Konrad Lorenz</span>
+            <span class="badge">Cálculo II</span>
+            <span class="badge">Introducción al cálculo integral</span>
+          </div>
+          <h1>Simulador interactivo · De la tangente al área</h1>
+          <p>
+            Recurso didáctico para mostrar cómo el cálculo diferencial estudia el <strong>cambio instantáneo</strong>
+            mediante la tangente, mientras el cálculo integral estudia la <strong>acumulación</strong> mediante el área.
+            La parte inferior añade la función acumulada <span class="mono">A(x)=∫<sub>c</sub><sup>x</sup> f(t) dt</span> para dejar visible la conexión entre ambas ideas.
+          </p>
+        </div>
+      </div>
+
+      <div class="hero-side">
+        <div class="mini-kpi">
+          <small>Propósito del recurso</small>
+          <strong>Pasar del “qué tan rápido cambia” al “cuánto se acumula”.</strong>
+        </div>
+        <div class="mini-kpi">
+          <small>Uso sugerido</small>
+          <strong>Exploración guiada, discusión en clase y cierre hacia el Teorema Fundamental del Cálculo.</strong>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="panel">
+        <div class="panel-head">
+          <h2>Controles del simulador</h2>
+          <p>Ajusta la función, el punto de tangencia, el intervalo de integración y el número de rectángulos. El simulador recalcula todo en tiempo real.</p>
+        </div>
+        <div class="panel-body">
+          <div class="field">
+            <label for="fnSelect">Función de trabajo <span class="value-pill" id="formulaLabel">f(x)=x²</span></label>
+            <select id="fnSelect">
+              <option value="quadratic">f(x) = x²</option>
+              <option value="linear">f(x) = x</option>
+              <option value="sine">f(x) = sin(x)</option>
+              <option value="exp">f(x) = eˣ</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="aRange">Punto de tangencia a <span class="value-pill" id="aVal">1.00</span></label>
+            <input id="aRange" type="range" min="-4" max="4" step="0.01" value="1" />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="cRange">Límite inferior c <span class="value-pill" id="cVal">0.00</span></label>
+              <input id="cRange" type="range" min="-4" max="4" step="0.01" value="0" />
+            </div>
+            <div class="field">
+              <label for="bRange">Límite superior b <span class="value-pill" id="bVal">2.00</span></label>
+              <input id="bRange" type="range" min="-4" max="4" step="0.01" value="2" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="nRange">Rectángulos de Riemann n <span class="value-pill" id="nVal">8</span></label>
+            <input id="nRange" type="range" min="2" max="60" step="1" value="8" />
+          </div>
+
+          <div class="field">
+            <label>Capas visuales</label>
+            <div class="toggles">
+              <label class="check"><input type="checkbox" id="showTangent" checked /> Mostrar recta tangente</label>
+              <label class="check"><input type="checkbox" id="showArea" checked /> Mostrar región de integración</label>
+              <label class="check"><input type="checkbox" id="showRects" checked /> Mostrar rectángulos de Riemann</label>
+              <label class="check"><input type="checkbox" id="showAccum" checked /> Mostrar función acumulada</label>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="primary" id="resetBtn" type="button">Restablecer ejemplo</button>
+            <button class="secondary" id="presetBtn" type="button">Cargar caso sugerido</button>
+          </div>
+
+          <div class="callout">
+            <strong>Cómo leer esta experiencia</strong>
+            <p>
+              Arriba miras la función original <span class="mono">f(x)</span>. Ahí aparece el <strong>problema de la tangente</strong> y el <strong>problema del área</strong>.
+              Abajo aparece <span class="mono">A(x)</span>, la función acumulada. Ese segundo gráfico permite discutir por qué <span class="mono">A'(x)=f(x)</span>.
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Exploración geométrica y analítica</h2>
+          <p>La gráfica superior muestra la función, la tangente y el intervalo de integración. La inferior muestra cómo se comporta la función acumulada a partir del límite inferior elegido.</p>
+        </div>
+
+        <div class="viz-wrap">
+          <div class="viz-grid">
+            <div class="stack">
+              <article class="canvas-card">
+                <div class="canvas-head">
+                  <div>
+                    <h3>1) Función original, tangente y suma de Riemann</h3>
+                    <p class="canvas-sub">Observa en la misma escena la pendiente en <span class="mono">x=a</span> y la acumulación entre <span class="mono">c</span> y <span class="mono">b</span>.</p>
+                  </div>
+                </div>
+                <div class="canvas-body">
+                  <canvas id="mainCanvas" width="860" height="450"></canvas>
+                </div>
+                <div class="legend">
+                  <span><i class="dot" style="background:#38bdf8"></i> Función <span class="mono">f(x)</span></span>
+                  <span><i class="dot" style="background:#86efac"></i> Recta tangente</span>
+                  <span><i class="dot" style="background:#f59e0b"></i> Área / rectángulos</span>
+                </div>
+              </article>
+
+              <article class="canvas-card">
+                <div class="canvas-head">
+                  <div>
+                    <h3>2) Función acumulada</h3>
+                    <p class="canvas-sub">Se dibuja <span class="mono">A(x)=∫<sub>c</sub><sup>x</sup> f(t)dt</span>. En el punto <span class="mono">x=b</span>, su pendiente teórica coincide con <span class="mono">f(b)</span>.</p>
+                  </div>
+                </div>
+                <div class="canvas-body">
+                  <canvas id="accCanvas" width="860" height="215"></canvas>
+                </div>
+                <div class="legend">
+                  <span><i class="dot" style="background:#22c55e"></i> Función acumulada <span class="mono">A(x)</span></span>
+                  <span><i class="dot" style="background:#38bdf8"></i> Punto evaluado en <span class="mono">b</span></span>
+                </div>
+              </article>
+            </div>
+
+            <div class="stack">
+              <article class="info-card">
+                <div class="card-head">
+                  <div>
+                    <h3>Lecturas numéricas</h3>
+                    <p class="card-sub">Estas tarjetas convierten la imagen en argumentos matemáticos claros.</p>
+                  </div>
+                </div>
+                <div class="body">
+                  <div class="kpis">
+                    <div class="kpi">
+                      <small>Valor de la función</small>
+                      <strong id="kpiFa">f(a) = 1.00</strong>
+                      <span class="hint">Altura de la curva en el punto de tangencia.</span>
+                    </div>
+                    <div class="kpi">
+                      <small>Pendiente instantánea</small>
+                      <strong id="kpiFpa">f'(a) = 2.00</strong>
+                      <span class="hint">Lo que responde el cálculo diferencial.</span>
+                    </div>
+                    <div class="kpi">
+                      <small>Integral exacta</small>
+                      <strong id="kpiExact">∫ f = 2.67</strong>
+                      <span class="hint">Cambio acumulado exacto entre <span class="mono">c</span> y <span class="mono">b</span>.</span>
+                    </div>
+                    <div class="kpi">
+                      <small>Suma de Riemann</small>
+                      <strong id="kpiApprox">Rₙ = 2.63</strong>
+                      <span class="hint">Aproximación numérica con rectángulos de punto medio.</span>
+                    </div>
+                    <div class="kpi">
+                      <small>Error absoluto</small>
+                      <strong id="kpiError">|E| = 0.04</strong>
+                      <span class="hint">Disminuye al aumentar <span class="mono">n</span>.</span>
+                    </div>
+                    <div class="kpi">
+                      <small>Puente central</small>
+                      <strong id="kpiBridge">A'(b) = f(b)</strong>
+                      <span class="hint">Idea que prepara el Teorema Fundamental del Cálculo.</span>
+                    </div>
+                  </div>
+
+                  <div class="concept">
+                    <h4>Interpretación pedagógica</h4>
+                    <p id="interpretationText">
+                      En este caso, la tangente te dice cómo cambia la función en un solo punto, mientras la integral mide cuánto se ha acumulado a lo largo del intervalo.
+                    </p>
+                    <div class="formula" id="formulaBox">Para f(x)=x², A(x)=x³/3 - c³/3.</div>
+                  </div>
+                </div>
+              </article>
+
+              <article class="reto-card">
+                <div class="card-head">
+                  <div>
+                    <h3>Práctica guiada</h3>
+                    <p class="card-sub">Selecciona un reto y valida si la configuración actual ya lo cumple.</p>
+                  </div>
+                </div>
+                <div class="body">
+                  <div class="reto-select">
+                    <select id="challengeSelect">
+                      <option value="zero-area">Logra que el área acumulada sea cercana a 0</option>
+                      <option value="small-error">Haz que el error sea menor que 0.05</option>
+                      <option value="positive-slope">Encuentra una pendiente positiva en el punto a</option>
+                    </select>
+                  </div>
+                  <div class="btn-row" style="margin-top:0; margin-bottom:12px;">
+                    <button class="primary" id="checkChallenge" type="button">Verificar reto</button>
+                    <button class="secondary" id="nextChallenge" type="button">Cambiar reto</button>
+                  </div>
+                  <div class="status" id="challengeStatus">
+                    Ajusta los controles y luego pulsa <strong>Verificar reto</strong>. Este bloque te sirve para cerrar clase con evidencia rápida de comprensión.
+                  </div>
+                </div>
+              </article>
+
+              <article class="question-card">
+                <div class="card-head">
+                  <div>
+                    <h3>Preguntas orientadoras para el docente</h3>
+                    <p class="card-sub">Puedes usarlas tal cual en clase o dejarlas como actividad de reflexión.</p>
+                  </div>
+                </div>
+                <div class="body">
+                  <ul id="guideQuestions">
+                    <li>¿Qué cambia primero cuando mueves <span class="mono">a</span>: la posición del punto o la pendiente de la tangente?</li>
+                    <li>¿Qué ocurre con la suma de Riemann cuando aumentas <span class="mono">n</span>?</li>
+                    <li>¿Por qué la gráfica de <span class="mono">A(x)</span> no tiene la misma forma que <span class="mono">f(x)</span> aunque nace de ella?</li>
+                  </ul>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="foot">
+      <strong>Sugerencia de uso didáctico:</strong> abre primero con <span class="mono">f(x)=x²</span>, toma <span class="mono">c=0</span>, mueve <span class="mono">a</span> y <span class="mono">b</span>, y pregunta qué parte del simulador responde al cambio instantáneo y cuál responde a la acumulación. Después cambia a <span class="mono">sin(x)</span> para mostrar áreas positivas y negativas, y cierra con la idea de que la derivada de la función acumulada recupera la función original.
+    </section>
+  </div>
+
+  <script>
+    const functions = {
+      quadratic: {
+        label: 'f(x) = x²',
+        formula: 'f(x)=x², f\'(x)=2x, F(x)=x³/3',
+        domain: [-4, 4],
+        recommended: { a: 1, c: 0, b: 2, n: 8 },
+        questions: [
+          '¿Qué observas en la tangente cuando a se acerca a 0?',
+          '¿Por qué el área crece rápido aunque la pendiente en los primeros puntos sea pequeña?',
+          '¿Qué relación ves entre la curva x² y la acumulada x³/3?'
+        ],
+        interpret: (a, c, b, exact, slope) => `Con f(x)=x², la pendiente cambia con la posición. En x=${fmt(a)} la razón de cambio es ${fmt(slope)}. Entre ${fmt(c)} y ${fmt(b)}, la integral acumula ${fmt(exact)} unidades cuadradas, mostrando que crecer y acumular no son la misma pregunta.`,
+        f: x => x * x,
+        fp: x => 2 * x,
+        F: x => (x ** 3) / 3
+      },
+      linear: {
+        label: 'f(x) = x',
+        formula: 'f(x)=x, f\'(x)=1, F(x)=x²/2',
+        domain: [-5, 5],
+        recommended: { a: 1.5, c: -1, b: 3, n: 8 },
+        questions: [
+          '¿Qué te dice este caso sobre una pendiente constante?',
+          'Si la derivada es siempre 1, ¿por qué la función acumulada sí se curva?',
+          '¿Qué parte del área es negativa cuando trabajas a la izquierda del origen?'
+        ],
+        interpret: (a, c, b, exact, slope) => `En f(x)=x la pendiente es constante: siempre vale ${fmt(slope)}. Aun así, el área acumulada entre ${fmt(c)} y ${fmt(b)} produce ${fmt(exact)} y genera una nueva curva. Ese contraste ayuda a separar cambio local y acumulación global.`,
+        f: x => x,
+        fp: x => 1,
+        F: x => (x ** 2) / 2
+      },
+      sine: {
+        label: 'f(x) = sin(x)',
+        formula: 'f(x)=sin(x), f\'(x)=cos(x), F(x)=-cos(x)',
+        domain: [-Math.PI * 2, Math.PI * 2],
+        recommended: { a: 0.7, c: 0, b: Math.PI, n: 14 },
+        questions: [
+          '¿En qué intervalos el área acumulada aumenta y en cuáles disminuye?',
+          '¿Dónde la pendiente de la tangente es cercana a 0?',
+          '¿Qué interpretación le das al hecho de que la integral pueda cancelarse?'
+        ],
+        interpret: (a, c, b, exact, slope) => `Con f(x)=sin(x), la tangente puede tener pendiente positiva, negativa o nula. La integral entre ${fmt(c)} y ${fmt(b)} vale ${fmt(exact)}, así que aquí aparece con fuerza la idea de área neta: lo positivo y lo negativo pueden compensarse.`,
+        f: x => Math.sin(x),
+        fp: x => Math.cos(x),
+        F: x => -Math.cos(x)
+      },
+      exp: {
+        label: 'f(x) = eˣ',
+        formula: 'f(x)=eˣ, f\'(x)=eˣ, F(x)=eˣ',
+        domain: [-2, 2.6],
+        recommended: { a: 0.8, c: 0, b: 1.8, n: 10 },
+        questions: [
+          '¿Por qué aquí la pendiente y la altura coinciden?',
+          '¿Qué te dice este caso sobre procesos de crecimiento acelerado?',
+          '¿Cómo se nota en la acumulada que la función original crece cada vez más rápido?'
+        ],
+        interpret: (a, c, b, exact, slope) => `En f(x)=eˣ la función y su derivada coinciden. Eso hace muy visible que el crecimiento local también se dispara. Entre ${fmt(c)} y ${fmt(b)}, la acumulación llega a ${fmt(exact)}, reforzando la idea de que lo que crece rápido también acumula rápidamente.`,
+        f: x => Math.exp(x),
+        fp: x => Math.exp(x),
+        F: x => Math.exp(x)
+      }
+    };
+
+    const els = {
+      fnSelect: document.getElementById('fnSelect'),
+      formulaLabel: document.getElementById('formulaLabel'),
+      aRange: document.getElementById('aRange'),
+      cRange: document.getElementById('cRange'),
+      bRange: document.getElementById('bRange'),
+      nRange: document.getElementById('nRange'),
+      aVal: document.getElementById('aVal'),
+      cVal: document.getElementById('cVal'),
+      bVal: document.getElementById('bVal'),
+      nVal: document.getElementById('nVal'),
+      showTangent: document.getElementById('showTangent'),
+      showArea: document.getElementById('showArea'),
+      showRects: document.getElementById('showRects'),
+      showAccum: document.getElementById('showAccum'),
+      resetBtn: document.getElementById('resetBtn'),
+      presetBtn: document.getElementById('presetBtn'),
+      mainCanvas: document.getElementById('mainCanvas'),
+      accCanvas: document.getElementById('accCanvas'),
+      kpiFa: document.getElementById('kpiFa'),
+      kpiFpa: document.getElementById('kpiFpa'),
+      kpiExact: document.getElementById('kpiExact'),
+      kpiApprox: document.getElementById('kpiApprox'),
+      kpiError: document.getElementById('kpiError'),
+      kpiBridge: document.getElementById('kpiBridge'),
+      interpretationText: document.getElementById('interpretationText'),
+      formulaBox: document.getElementById('formulaBox'),
+      challengeSelect: document.getElementById('challengeSelect'),
+      checkChallenge: document.getElementById('checkChallenge'),
+      nextChallenge: document.getElementById('nextChallenge'),
+      challengeStatus: document.getElementById('challengeStatus'),
+      guideQuestions: document.getElementById('guideQuestions')
+    };
+
+    const mainCtx = els.mainCanvas.getContext('2d');
+    const accCtx = els.accCanvas.getContext('2d');
+    let state = {};
+    let hoverMain = null;
+    let hoverAcc = null;
+
+    function fmt(n){
+      if (!Number.isFinite(n)) return '—';
+      const abs = Math.abs(n);
+      if (abs >= 1000) return n.toFixed(0);
+      if (abs >= 100) return n.toFixed(1);
+      return n.toFixed(2);
+    }
+
+    function setRangeConfig(fnKey){
+      const fn = functions[fnKey];
+      const [min, max] = fn.domain;
+      [els.aRange, els.cRange, els.bRange].forEach(input => {
+        input.min = min;
+        input.max = max;
+      });
+      const rec = fn.recommended;
+      els.aRange.value = rec.a;
+      els.cRange.value = rec.c;
+      els.bRange.value = rec.b;
+      els.nRange.value = rec.n;
+      els.formulaLabel.textContent = fn.label;
+      updateQuestions(fnKey);
+    }
+
+    function updateQuestions(fnKey){
+      const questions = functions[fnKey].questions;
+      els.guideQuestions.innerHTML = questions.map(q => `<li>${q}</li>`).join('');
+    }
+
+    function readState(){
+      const fnKey = els.fnSelect.value;
+      const fn = functions[fnKey];
+      let a = parseFloat(els.aRange.value);
+      let c = parseFloat(els.cRange.value);
+      let b = parseFloat(els.bRange.value);
+      const n = parseInt(els.nRange.value, 10);
+      if (c > b) [c, b] = [b, c];
+      if (Number(els.cRange.value) > Number(els.bRange.value)) {
+        els.cRange.value = c;
+        els.bRange.value = b;
+      }
+      return { fnKey, fn, a, c, b, n };
+    }
+
+    function exactIntegral(fn, c, b){
+      return fn.F(b) - fn.F(c);
+    }
+
+    function riemannMid(fn, c, b, n){
+      if (n <= 0 || c === b) return 0;
+      const dx = (b - c) / n;
+      let sum = 0;
+      for (let i = 0; i < n; i++) {
+        const mid = c + (i + 0.5) * dx;
+        sum += fn.f(mid) * dx;
+      }
+      return sum;
+    }
+
+    function accumulationAt(fn, c, x){
+      return fn.F(x) - fn.F(c);
+    }
+
+    function updateValuePills(s){
+      els.aVal.textContent = fmt(s.a);
+      els.cVal.textContent = fmt(s.c);
+      els.bVal.textContent = fmt(s.b);
+      els.nVal.textContent = String(s.n);
+    }
+
+    function updateKpis(s){
+      const fa = s.fn.f(s.a);
+      const fpa = s.fn.fp(s.a);
+      const exact = exactIntegral(s.fn, s.c, s.b);
+      const approx = riemannMid(s.fn, s.c, s.b, s.n);
+      const error = Math.abs(exact - approx);
+      const fb = s.fn.f(s.b);
+      els.kpiFa.textContent = `f(a) = ${fmt(fa)}`;
+      els.kpiFpa.textContent = `f'(a) = ${fmt(fpa)}`;
+      els.kpiExact.textContent = `∫ f = ${fmt(exact)}`;
+      els.kpiApprox.textContent = `Rₙ = ${fmt(approx)}`;
+      els.kpiError.textContent = `|E| = ${fmt(error)}`;
+      els.kpiBridge.textContent = `A'(b) ≈ f(b) = ${fmt(fb)}`;
+      els.interpretationText.textContent = s.fn.interpret(s.a, s.c, s.b, exact, fpa);
+      els.formulaBox.textContent = `${s.fn.formula} · A(x)=F(x)-F(c) con c=${fmt(s.c)}.`;
+      state.metrics = { fa, fpa, exact, approx, error, fb };
+    }
+
+    function niceTicks(min, max, count = 6){
+      const span = max - min || 1;
+      const step0 = span / Math.max(1, count);
+      const mag = 10 ** Math.floor(Math.log10(Math.abs(step0)));
+      const norm = step0 / mag;
+      let nice;
+      if (norm < 1.5) nice = 1;
+      else if (norm < 3) nice = 2;
+      else if (norm < 7) nice = 5;
+      else nice = 10;
+      const step = nice * mag;
+      const start = Math.floor(min / step) * step;
+      const ticks = [];
+      for (let v = start; v <= max + step * 0.5; v += step) {
+        ticks.push(Number(v.toFixed(10)));
+      }
+      return ticks;
+    }
+
+    function sampleFunction(fn, xMin, xMax, steps = 500){
+      const data = [];
+      let minY = Infinity, maxY = -Infinity;
+      for (let i = 0; i <= steps; i++) {
+        const x = xMin + (i / steps) * (xMax - xMin);
+        const y = fn.f(x);
+        data.push({ x, y });
+        if (Number.isFinite(y)) {
+          minY = Math.min(minY, y);
+          maxY = Math.max(maxY, y);
+        }
+      }
+      if (!Number.isFinite(minY) || !Number.isFinite(maxY)) {
+        minY = -1;
+        maxY = 1;
+      }
+      if (minY === maxY) {
+        minY -= 1;
+        maxY += 1;
+      }
+      return { data, minY, maxY };
+    }
+
+    function createTransform(canvas, xMin, xMax, yMin, yMax){
+      const m = { l: 56, r: 18, t: 16, b: 36 };
+      const w = canvas.width, h = canvas.height;
+      const iw = w - m.l - m.r;
+      const ih = h - m.t - m.b;
+      return {
+        m, w, h,
+        xMin, xMax, yMin, yMax,
+        toX: x => m.l + ((x - xMin) / (xMax - xMin)) * iw,
+        toY: y => h - m.b - ((y - yMin) / (yMax - yMin)) * ih,
+        fromX: px => xMin + ((px - m.l) / iw) * (xMax - xMin),
+        fromY: py => yMin + ((h - m.b - py) / ih) * (yMax - yMin)
+      };
+    }
+
+    function drawAxes(ctx, tr){
+      ctx.save();
+      ctx.clearRect(0, 0, tr.w, tr.h);
+      ctx.fillStyle = '#071422';
+      ctx.fillRect(0, 0, tr.w, tr.h);
+
+      const xTicks = niceTicks(tr.xMin, tr.xMax, 8);
+      const yTicks = niceTicks(tr.yMin, tr.yMax, 6);
+
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(148,163,184,.12)';
+      ctx.fillStyle = 'rgba(191,219,254,.74)';
+      ctx.font = '12px Inter, system-ui, sans-serif';
+
+      xTicks.forEach(v => {
+        const x = tr.toX(v);
+        ctx.beginPath();
+        ctx.moveTo(x, tr.m.t);
+        ctx.lineTo(x, tr.h - tr.m.b);
+        ctx.stroke();
+        ctx.fillText(fmt(v), x - 10, tr.h - 12);
+      });
+
+      yTicks.forEach(v => {
+        const y = tr.toY(v);
+        ctx.beginPath();
+        ctx.moveTo(tr.m.l, y);
+        ctx.lineTo(tr.w - tr.m.r, y);
+        ctx.stroke();
+        ctx.fillText(fmt(v), 8, y + 4);
+      });
+
+      ctx.strokeStyle = 'rgba(203,213,225,.52)';
+      ctx.lineWidth = 1.3;
+      const axisY = (tr.yMin <= 0 && tr.yMax >= 0) ? tr.toY(0) : null;
+      const axisX = (tr.xMin <= 0 && tr.xMax >= 0) ? tr.toX(0) : null;
+      if (axisY !== null) {
+        ctx.beginPath();
+        ctx.moveTo(tr.m.l, axisY);
+        ctx.lineTo(tr.w - tr.m.r, axisY);
+        ctx.stroke();
+      }
+      if (axisX !== null) {
+        ctx.beginPath();
+        ctx.moveTo(axisX, tr.m.t);
+        ctx.lineTo(axisX, tr.h - tr.m.b);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawFunction(ctx, tr, data){
+      ctx.save();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.beginPath();
+      data.forEach((p, i) => {
+        const x = tr.toX(p.x);
+        const y = tr.toY(p.y);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawArea(ctx, tr, fn, c, b){
+      if (!els.showArea.checked || c === b) return;
+      const steps = 220;
+      ctx.save();
+      ctx.fillStyle = 'rgba(245,158,11,.16)';
+      ctx.strokeStyle = 'rgba(245,158,11,.4)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(tr.toX(c), tr.toY(0));
+      for (let i = 0; i <= steps; i++) {
+        const x = c + (i / steps) * (b - c);
+        ctx.lineTo(tr.toX(x), tr.toY(fn.f(x)));
+      }
+      ctx.lineTo(tr.toX(b), tr.toY(0));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawRectangles(ctx, tr, fn, c, b, n){
+      if (!els.showRects.checked || c === b || n < 1) return;
+      const dx = (b - c) / n;
+      ctx.save();
+      for (let i = 0; i < n; i++) {
+        const left = c + i * dx;
+        const mid = left + dx / 2;
+        const height = fn.f(mid);
+        const x0 = tr.toX(left);
+        const x1 = tr.toX(left + dx);
+        const y0 = tr.toY(0);
+        const y1 = tr.toY(height);
+        const top = Math.min(y0, y1);
+        const rectH = Math.abs(y1 - y0);
+        ctx.fillStyle = 'rgba(245,158,11,.14)';
+        ctx.strokeStyle = 'rgba(245,158,11,.42)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(x0, top, x1 - x0, rectH);
+        ctx.strokeRect(x0, top, x1 - x0, rectH);
+      }
+      ctx.restore();
+    }
+
+    function drawTangent(ctx, tr, fn, a){
+      if (!els.showTangent.checked) return;
+      const fa = fn.f(a);
+      const slope = fn.fp(a);
+      const x1 = tr.xMin;
+      const x2 = tr.xMax;
+      const y1 = fa + slope * (x1 - a);
+      const y2 = fa + slope * (x2 - a);
+      ctx.save();
+      ctx.strokeStyle = '#86efac';
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.moveTo(tr.toX(x1), tr.toY(y1));
+      ctx.lineTo(tr.toX(x2), tr.toY(y2));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#86efac';
+      ctx.beginPath();
+      ctx.arc(tr.toX(a), tr.toY(fa), 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawIntervalMarkers(ctx, tr, fn, c, b, a){
+      const marks = [
+        { x: c, color: '#f59e0b', label: 'c' },
+        { x: b, color: '#f59e0b', label: 'b' },
+        { x: a, color: '#22c55e', label: 'a' }
+      ];
+      ctx.save();
+      ctx.font = '12px Inter, system-ui, sans-serif';
+      marks.forEach(mark => {
+        const px = tr.toX(mark.x);
+        const py = tr.toY(fn.f(mark.x));
+        ctx.strokeStyle = mark.color;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(px, tr.m.t);
+        ctx.lineTo(px, tr.h - tr.m.b);
+        ctx.stroke();
+        ctx.fillStyle = mark.color;
+        ctx.fillText(mark.label, px + 6, py - 8);
+      });
+      ctx.restore();
+    }
+
+    function drawHoverMain(ctx, tr, s){
+      if (!hoverMain) return;
+      const x = hoverMain.x;
+      const y = s.fn.f(x);
+      const px = tr.toX(x);
+      const py = tr.toY(y);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(px, tr.m.t);
+      ctx.lineTo(px, tr.h - tr.m.b);
+      ctx.stroke();
+      ctx.fillStyle = '#e5eef8';
+      ctx.beginPath();
+      ctx.arc(px, py, 4, 0, Math.PI * 2);
+      ctx.fill();
+      const lines = [`x = ${fmt(x)}`, `f(x) = ${fmt(y)}`];
+      const boxX = Math.min(px + 12, tr.w - 116);
+      const boxY = Math.max(py - 48, 10);
+      drawTooltip(ctx, boxX, boxY, lines);
+      ctx.restore();
+    }
+
+    function drawTooltip(ctx, x, y, lines){
+      ctx.save();
+      ctx.font = '12px Inter, system-ui, sans-serif';
+      const width = Math.max(...lines.map(line => ctx.measureText(line).width)) + 18;
+      const height = lines.length * 18 + 12;
+      ctx.fillStyle = 'rgba(2,6,23,.9)';
+      ctx.strokeStyle = 'rgba(148,163,184,.25)';
+      ctx.lineWidth = 1;
+      roundRect(ctx, x, y, width, height, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#e5eef8';
+      lines.forEach((line, i) => ctx.fillText(line, x + 9, y + 19 + i * 18));
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, w, h, r){
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function renderMain(s){
+      const sample = sampleFunction(s.fn, s.fn.domain[0], s.fn.domain[1], 520);
+      const extraY = [0, s.fn.f(s.a), s.fn.f(s.c), s.fn.f(s.b)];
+      let yMin = Math.min(sample.minY, ...extraY);
+      let yMax = Math.max(sample.maxY, ...extraY);
+      const pad = Math.max(0.8, (yMax - yMin) * 0.12);
+      yMin -= pad;
+      yMax += pad;
+      const tr = createTransform(els.mainCanvas, s.fn.domain[0], s.fn.domain[1], yMin, yMax);
+      state.mainTransform = tr;
+      drawAxes(mainCtx, tr);
+      drawArea(mainCtx, tr, s.fn, s.c, s.b);
+      drawRectangles(mainCtx, tr, s.fn, s.c, s.b, s.n);
+      drawFunction(mainCtx, tr, sample.data);
+      drawTangent(mainCtx, tr, s.fn, s.a);
+      drawIntervalMarkers(mainCtx, tr, s.fn, s.c, s.b, s.a);
+      drawHoverMain(mainCtx, tr, s);
+      mainCtx.save();
+      mainCtx.fillStyle = 'rgba(229,238,248,.9)';
+      mainCtx.font = '13px Inter, system-ui, sans-serif';
+      mainCtx.fillText('x', tr.w - 20, tr.h - 14);
+      mainCtx.fillText('y', 14, tr.m.t + 8);
+      mainCtx.restore();
+    }
+
+    function renderAccum(s){
+      accCtx.clearRect(0, 0, els.accCanvas.width, els.accCanvas.height);
+      if (!els.showAccum.checked) {
+        accCtx.fillStyle = 'rgba(229,238,248,.8)';
+        accCtx.font = '14px Inter, system-ui, sans-serif';
+        accCtx.fillText('La función acumulada está oculta. Actívala en las capas visuales.', 24, 36);
+        return;
+      }
+      const xMin = s.fn.domain[0], xMax = s.fn.domain[1];
+      const data = [];
+      let yMin = Infinity, yMax = -Infinity;
+      for (let i = 0; i <= 520; i++) {
+        const x = xMin + (i / 520) * (xMax - xMin);
+        const y = accumulationAt(s.fn, s.c, x);
+        data.push({ x, y });
+        yMin = Math.min(yMin, y);
+        yMax = Math.max(yMax, y);
+      }
+      if (yMin === yMax) { yMin -= 1; yMax += 1; }
+      const pad = Math.max(0.7, (yMax - yMin) * 0.14);
+      yMin -= pad;
+      yMax += pad;
+      const tr = createTransform(els.accCanvas, xMin, xMax, yMin, yMax);
+      state.accTransform = tr;
+      drawAxes(accCtx, tr);
+      accCtx.save();
+      accCtx.strokeStyle = '#22c55e';
+      accCtx.lineWidth = 2.8;
+      accCtx.beginPath();
+      data.forEach((p, i) => {
+        const x = tr.toX(p.x);
+        const y = tr.toY(p.y);
+        if (i === 0) accCtx.moveTo(x, y);
+        else accCtx.lineTo(x, y);
+      });
+      accCtx.stroke();
+
+      const xb = tr.toX(s.b);
+      const yb = tr.toY(accumulationAt(s.fn, s.c, s.b));
+      accCtx.fillStyle = '#38bdf8';
+      accCtx.beginPath();
+      accCtx.arc(xb, yb, 5, 0, Math.PI * 2);
+      accCtx.fill();
+      accCtx.strokeStyle = 'rgba(56,189,248,.6)';
+      accCtx.beginPath();
+      accCtx.moveTo(xb, tr.m.t);
+      accCtx.lineTo(xb, tr.h - tr.m.b);
+      accCtx.stroke();
+
+      if (hoverAcc) {
+        const x = hoverAcc.x;
+        const y = accumulationAt(s.fn, s.c, x);
+        const px = tr.toX(x);
+        const py = tr.toY(y);
+        accCtx.strokeStyle = 'rgba(255,255,255,.35)';
+        accCtx.beginPath();
+        accCtx.moveTo(px, tr.m.t);
+        accCtx.lineTo(px, tr.h - tr.m.b);
+        accCtx.stroke();
+        accCtx.fillStyle = '#e5eef8';
+        accCtx.beginPath();
+        accCtx.arc(px, py, 4, 0, Math.PI * 2);
+        accCtx.fill();
+        drawTooltip(accCtx, Math.min(px + 10, tr.w - 132), Math.max(py - 50, 10), [
+          `x = ${fmt(x)}`,
+          `A(x) = ${fmt(y)}`
+        ]);
+      }
+
+      accCtx.fillStyle = 'rgba(229,238,248,.9)';
+      accCtx.font = '13px Inter, system-ui, sans-serif';
+      accCtx.fillText('x', tr.w - 20, tr.h - 14);
+      accCtx.fillText('A(x)', 8, tr.m.t + 8);
+      accCtx.restore();
+    }
+
+    function renderAll(){
+      const s = readState();
+      state = { ...state, ...s };
+      updateValuePills(s);
+      updateKpis(s);
+      renderMain(s);
+      renderAccum(s);
+    }
+
+    function verifyChallenge(){
+      const challenge = els.challengeSelect.value;
+      const { exact, error, fpa } = state.metrics;
+      let ok = false;
+      let text = '';
+      let cls = 'warn';
+
+      if (challenge === 'zero-area') {
+        ok = Math.abs(exact) <= 0.25;
+        text = ok
+          ? `Bien. La integral exacta es ${fmt(exact)}, así que el área neta está muy cerca de 0.`
+          : `Aún no. La integral exacta vale ${fmt(exact)}. Ajusta c y b hasta acercarte a 0.`;
+      } else if (challenge === 'small-error') {
+        ok = error < 0.05;
+        text = ok
+          ? `Bien. El error absoluto ya es ${fmt(error)}. La aproximación numérica es fina.`
+          : `Todavía no. El error actual es ${fmt(error)}. Prueba aumentando n.`;
+      } else if (challenge === 'positive-slope') {
+        ok = fpa > 0;
+        text = ok
+          ? `Correcto. La pendiente instantánea en a es positiva: ${fmt(fpa)}.`
+          : `No se cumple todavía. La pendiente actual es ${fmt(fpa)}. Mueve el punto a.`;
+      }
+
+      cls = ok ? 'ok' : 'warn';
+      els.challengeStatus.className = `status ${cls}`;
+      els.challengeStatus.innerHTML = text;
+    }
+
+    function cycleChallenge(){
+      const options = [...els.challengeSelect.options];
+      const idx = options.findIndex(opt => opt.value === els.challengeSelect.value);
+      const next = (idx + 1) % options.length;
+      els.challengeSelect.value = options[next].value;
+      els.challengeStatus.className = 'status';
+      els.challengeStatus.innerHTML = 'Reto actualizado. Ajusta el simulador y verifica de nuevo.';
+    }
+
+    function bindHover(canvas, which){
+      canvas.addEventListener('mousemove', ev => {
+        const rect = canvas.getBoundingClientRect();
+        const xPx = (ev.clientX - rect.left) * (canvas.width / rect.width);
+        const transform = which === 'main' ? state.mainTransform : state.accTransform;
+        if (!transform || xPx < transform.m.l || xPx > canvas.width - transform.m.r) {
+          if (which === 'main') hoverMain = null;
+          else hoverAcc = null;
+          renderAll();
+          return;
+        }
+        const x = transform.fromX(xPx);
+        if (which === 'main') hoverMain = { x };
+        else hoverAcc = { x };
+        renderAll();
+      });
+      canvas.addEventListener('mouseleave', () => {
+        if (which === 'main') hoverMain = null;
+        else hoverAcc = null;
+        renderAll();
+      });
+    }
+
+    els.fnSelect.addEventListener('change', () => {
+      setRangeConfig(els.fnSelect.value);
+      renderAll();
+      els.challengeStatus.className = 'status';
+      els.challengeStatus.innerHTML = 'Función actualizada. Explora la nueva configuración y vuelve a verificar el reto.';
+    });
+
+    [els.aRange, els.cRange, els.bRange, els.nRange, els.showTangent, els.showArea, els.showRects, els.showAccum].forEach(el => {
+      el.addEventListener('input', renderAll);
+      el.addEventListener('change', renderAll);
+    });
+
+    els.resetBtn.addEventListener('click', () => {
+      setRangeConfig('quadratic');
+      els.fnSelect.value = 'quadratic';
+      els.showTangent.checked = true;
+      els.showArea.checked = true;
+      els.showRects.checked = true;
+      els.showAccum.checked = true;
+      hoverMain = null;
+      hoverAcc = null;
+      renderAll();
+      els.challengeStatus.className = 'status';
+      els.challengeStatus.innerHTML = 'Se cargó el ejemplo base con f(x)=x².';
+    });
+
+    els.presetBtn.addEventListener('click', () => {
+      els.fnSelect.value = 'sine';
+      setRangeConfig('sine');
+      els.aRange.value = Math.PI / 2;
+      els.cRange.value = 0;
+      els.bRange.value = Math.PI * 2;
+      els.nRange.value = 24;
+      renderAll();
+      els.challengeStatus.className = 'status';
+      els.challengeStatus.innerHTML = 'Se cargó un caso sugerido con sin(x) para discutir cancelación de áreas.';
+    });
+
+    els.checkChallenge.addEventListener('click', verifyChallenge);
+    els.nextChallenge.addEventListener('click', cycleChallenge);
+
+    bindHover(els.mainCanvas, 'main');
+    bindHover(els.accCanvas, 'acc');
+
+    setRangeConfig('quadratic');
+    renderAll();
+  </script>
+</body>
+</html>
